@@ -1,0 +1,116 @@
+/* لوحة الألوان */
+:root{
+  --primary:#d3624c; /* برتقالي محمّر */
+  --secondary:#9f3b2a; /* خمري */
+  --accent:#702414; /* بني غامق */
+  --bg:#d3624c; /* خلفية بلون ثابت حسب طلب المستخدم */
+  --text-a:#9f3b2a; /* اللون الأول للنص */
+  --text-b:#702414; /* اللون الثاني للنص */
+  --muted:#d5c4bd;
+}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+  background: var(--bg);
+  color: var(--text-a);
+}
+
+.app-header{
+  text-align:center;
+  padding: 24px 16px 8px;
+}
+.app-header h1{
+  margin:0 0 6px;
+  color: var(--text-b);
+  letter-spacing: .5px;
+}
+.subtitle{color:var(--text-a);margin:0}
+
+.container{
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.uploader{
+  border: 2px dashed color-mix(in oklab, var(--primary) 65%, #fff 0%);
+  border-radius: 16px;
+  padding: 28px;
+  text-align:center;
+  background: #d5c4bd;
+  outline: 1px solid rgba(255,255,255,.04);
+}
+.uploader.dragover{
+  background: #d5c4bd;
+  border-color: color-mix(in oklab, var(--secondary) 70%, #fff 0%);
+}
+
+.preview{
+  margin-top: 22px;
+  display:flex;
+  justify-content:center;
+}
+#canvas{
+  width: min(100%, 520px);
+  height: auto;
+  aspect-ratio: 1 / 1;
+  display:block;
+  background: #d5c4bd;
+  border-radius: 12px;
+  outline: 1px solid rgba(255,255,255,.05);
+}
+
+.actions{
+  margin-top: 16px;
+  display:flex;
+  gap: 12px;
+  align-items:center;
+  justify-content:center;
+}
+
+.btn{
+  cursor:pointer;
+  border:none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight:600;
+  letter-spacing:.3px;
+  color: #fff;
+  transition: transform .06s ease, filter .2s ease, background-color .2s;
+}
+.btn:disabled{
+  opacity:.6;cursor:not-allowed;
+}
+.btn.primary{ background: var(--primary); }
+.btn.primary:hover{ filter:brightness(1.05) }
+
+.btn.accent{ background: var(--accent); }
+.btn.accent:hover{ filter:brightness(1.05) }
+
+.status{ color: var(--muted); min-height: 1.4em; }
+
+.notes{
+  margin-top: 20px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--secondary) 10%, #000 90%);
+  outline: 1px solid rgba(255,255,255,.05);
+}
+.notes h2{ margin: 6px 0 10px; color: var(--text-b) }
+.notes code{ color: var(--primary); background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px }
+
+.app-footer{
+  text-align:center;
+  color: var(--text-b);
+  padding: 18px 16px 32px;
+}
+
+/* تناوب مبسط للنصوص بين اللونين */
+h1, h2, h3, h4, strong { color: var(--text-b); }
+.container p { color: var(--text-a); }
+.container p + p { color: var(--text-b); }
+.notes ul li:nth-child(odd) { color: var(--text-a); }
+.notes ul li:nth-child(even) { color: var(--text-b); }
