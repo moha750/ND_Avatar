@@ -59,7 +59,7 @@ body{
   aspect-ratio: 1 / 1;
   display:block;
   background: #d5c4bd;
-  border-radius: 12px;
+  border-radius: 50%;
   outline: 1px solid rgba(255,255,255,.05);
 }
 
@@ -114,3 +114,65 @@ h1, h2, h3, h4, strong { color: var(--text-b); }
 .container p + p { color: var(--text-b); }
 .notes ul li:nth-child(odd) { color: var(--text-a); }
 .notes ul li:nth-child(even) { color: var(--text-b); }
+
+/* نافذة القص */
+.modal{
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+.modal.show{ display: flex; }
+.modal .modal-backdrop{
+  position: absolute; inset: 0; background: rgba(0,0,0,.55);
+}
+.modal .modal-content{
+  position: relative;
+  width: min(94vw, 880px);
+  max-height: 90vh;
+  background: #fff;
+  color: #222;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  display: flex; flex-direction: column;
+}
+.modal-title{
+  margin: 0; padding: 12px 16px; background: var(--primary); color: #fff; font-size: 1.05rem;
+}
+.cropper-wrap{
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+  /* خلفية شطرنجية لإبراز الشفافية داخل مساحة القص */
+  background-color: #d5c4bd;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,0.6) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.6) 75%, rgba(255,255,255,0.6)),
+    linear-gradient(45deg, rgba(255,255,255,0.6) 25%, transparent 25%, transparent 75%, rgba(255,255,255,0.6) 75%, rgba(255,255,255,0.6));
+  background-position: 0 0, 10px 10px;
+  background-size: 20px 20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#cropper-image{ max-width: 100%; max-height: 70vh; display:block }
+.modal-actions{ display:flex; gap:10px; justify-content:center; padding: 12px 16px; background: #fafafa; border-top: 1px solid #eee }
+
+.cropper-toolbar{
+  display:flex; align-items:center; gap:8px; padding: 10px 12px; background: #fafafa; border-bottom: 1px solid #eee;
+}
+.cropper-toolbar .sep{ width:1px; height:20px; background:#ddd; display:inline-block }
+.cropper-toolbar .btn{ background:#eee; color:#222 }
+.cropper-toolbar .btn:hover{ filter:brightness(0.97) }
+
+/* جعل منطقة القص دائرية بصريًا في Cropper.js */
+.cropper-view-box,
+.cropper-face{
+  border-radius: 50% !important;
+}
+.cropper-view-box{
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.25) inset;
+}

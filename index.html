@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>مولّد صورة مع إطار</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="https://unpkg.com/cropperjs@1.6.2/dist/cropper.css" />
   </head>
   <body>
     <header class="app-header">
@@ -20,6 +21,9 @@
           <p>اسحب وأفلت صورتك هنا أو</p>
           <button id="browse-btn" class="btn primary">اختر صورة</button>
         </div>
+      </section>
+
+      <section class="preview">
         <canvas id="canvas" width="1080" height="1080" aria-label="معاينة الصورة الناتجة"></canvas>
       </section>
 
@@ -27,12 +31,37 @@
         <button id="download-btn" class="btn accent" disabled>تنزيل الصورة</button>
         <span id="status" class="status" role="status" aria-live="polite"></span>
       </section>
+
+      <!-- نافذة قص الصورة -->
+      <section id="cropper-modal" class="modal" aria-hidden="true" role="dialog" aria-label="قص الصورة قبل المعالجة">
+        <div class="modal-backdrop" data-dismiss="cropper"></div>
+        <div class="modal-content">
+          <h2 class="modal-title">قص الصورة</h2>
+          <div class="cropper-toolbar">
+            <button type="button" class="btn" id="rotate-left" title="تدوير يسار">↺ 90°</button>
+            <button type="button" class="btn" id="rotate-right" title="تدوير يمين">↻ 90°</button>
+            <span class="sep"></span>
+            <button type="button" class="btn" id="flip-h" title="قلب أفقي">↔</button>
+            <button type="button" class="btn" id="flip-v" title="قلب عمودي">↕</button>
+            <span class="sep"></span>
+            <button type="button" class="btn" id="reset" title="إعادة الضبط">إعادة ضبط</button>
+          </div>
+          <div class="cropper-wrap">
+            <img id="cropper-image" alt="صورة للقص" />
+          </div>
+          <div class="modal-actions">
+            <button id="crop-cancel" style="background-color: #9f3b2a;" class="btn">إلغاء</button>
+            <button id="crop-confirm" class="btn primary">تأكيد القص</button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <footer class="app-footer">
       <small>الألوان: #d3624c · #9f3b2a · #702414</small>
     </footer>
 
+    <script src="https://unpkg.com/cropperjs@1.6.2/dist/cropper.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
