@@ -6,6 +6,7 @@ const FRAME_PATH = 'assets/avatar.png'; // تأكد من وضع الملف في 
 const fileInput = document.getElementById('file-input');
 const browseBtn = document.getElementById('browse-btn');
 const dropZone = document.getElementById('drop-zone');
+const startBtn = document.getElementById('start-btn');
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
@@ -14,7 +15,7 @@ const downloadBtn = document.getElementById('download-btn');
 
 
 // رسم نص تمهيدي في وسط اللوحة قبل رفع أي صورة
-function drawPlaceholder(){
+async function drawPlaceholder(){
   const msg = 'هنا ستعرض الصورة بعد رفعها';
   // تأكد أن أبعاد اللوحة مضبوطة على الحجم الافتراضي في الـ HTML
   canvas.width = canvas.width; // يمسح المحتوى ويحافظ على الأبعاد المحددة سلفًا
@@ -23,7 +24,9 @@ function drawPlaceholder(){
   ctx.textBaseline = 'middle';
   // حجم خط نسبي ليتناسب مع 1080×1080 ويعمل جيدًا عند تصغير المعاينة
   const fontSize = Math.max(24, Math.floor(CANVAS_SIZE * 0.04));
-  ctx.font = `${fontSize}px system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial`;
+  // حاول تحميل خط Saudi قبل الرسم لضمان ظهوره على اللوحة
+  try { await document.fonts?.load(`${fontSize}px 'Saudi'`); } catch(_) {}
+  ctx.font = `${fontSize}px 'Saudi', system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial`;
   ctx.fillStyle = '#702414';
   ctx.fillText(msg, canvas.width / 2, canvas.height / 2);
   ctx.restore();
@@ -36,8 +39,22 @@ drawPlaceholder();
 let frameImage = new Image();
 frameImage.src = FRAME_PATH;
 let frameLoaded = false;
-frameImage.onload = () => { frameLoaded = true; inform('تم تحميل الإطار بنجاح'); };
-frameImage.onerror = () => { frameLoaded = false; warn('تعذر العثور على الإطار assets/avatar.png — سيتم المتابعة بدون إطار'); };
+let frameReadyResolve;
+let frameReadyPromise = new Promise((resolve) => { frameReadyResolve = resolve; });
+frameImage.onload = () => { frameLoaded = true; frameReadyResolve?.(); };
+frameImage.onerror = () => { frameLoaded = false; warn('تعذر العثور على الإطار assets/avatar.png — سيتم المتابعة بدون إطار'); frameReadyResolve?.(); };
+
+// انتظار إطار الهوية لفترة قصيرة قبل الرسم لضمان دمجه في النتيجة
+async function waitForFrame(timeoutMs = 1200){
+  if (frameLoaded) return true;
+  try{
+    await Promise.race([
+      frameReadyPromise,
+      new Promise((resolve) => setTimeout(resolve, timeoutMs))
+    ]);
+  }catch(_){/* تجاهل */}
+  return frameLoaded;
+}
 
 // أدوات مساعدة
 function inform(msg){ statusEl.textContent = msg; statusEl.style.color = '#d5c4bd'; }
@@ -87,16 +104,17 @@ async function renderWithFrame(file){
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
 
-  // أرسم الإطار إن وُجد
-  if (frameLoaded){
-    ctx.drawImage(frameImage, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  // أرسم الإطار بعد التأكد من جاهزيته قدر الإمكان
+  if (await waitForFrame()){
+    try { ctx.drawImage(frameImage, 0, 0, CANVAS_SIZE, CANVAS_SIZE); } catch(_){}
   }
 
   // استعادة السياق بعد القصّ
   ctx.restore();
 
   downloadBtn.disabled = false;
-  inform('جاهز للتنزيل');
+  clearStatus();
+  try { ensureDeleteButton(); } catch(_) {}
 }
 
 function readImageFromFile(file){
@@ -127,6 +145,8 @@ function openCropper(dataUrl){
   lastSelectedDataUrl = dataUrl;
   // حدّث حالة زر إعادة القص عند اختيار صورة
   try { ensureRecropButton(); } catch(_) {}
+  // فعّل زر الحذف عند وجود صورة محددة
+  try { ensureDeleteButton(); } catch(_) {}
   cropperImg.src = dataUrl;
   cropperModal.classList.add('show');
   cropperModal.setAttribute('aria-hidden', 'false');
@@ -230,15 +250,20 @@ async function renderFromImage(img){
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-  if (frameLoaded){
-    ctx.drawImage(frameImage, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+  if (await waitForFrame()){
+    try { ctx.drawImage(frameImage, 0, 0, CANVAS_SIZE, CANVAS_SIZE); } catch(_){}
   }
   ctx.restore();
   downloadBtn.disabled = false;
-  inform('جاهز للتنزيل بعد القص');
+  clearStatus();
+  try { ensureDeleteButton(); } catch(_) {}
 }
 
 // أحداث الواجهة
+startBtn?.addEventListener('click', () => {
+  document.getElementById('drop-zone')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  // لم يعد يفتح منتقي الملفات تلقائيًا — فقط ينتقل إلى قسم الرفع
+});
 browseBtn.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
@@ -273,7 +298,7 @@ function ensureRecropButton(){
   if (!recropBtn){
     recropBtn = document.createElement('button');
     recropBtn.id = 'recrop-btn';
-    recropBtn.className = 'btn primary';
+    recropBtn.className = 'btn';
     recropBtn.textContent = 'إعادة قص';
     const actions = document.querySelector('.actions');
     actions?.insertBefore(recropBtn, actions.firstChild);
@@ -287,6 +312,35 @@ recropBtn.addEventListener('click', () => {
   openCropper(lastSelectedDataUrl);
 });
 
+// زر حذف الصورة
+let deleteBtn = document.getElementById('delete-btn');
+function ensureDeleteButton(){
+  if (!deleteBtn){
+    deleteBtn = document.createElement('button');
+    deleteBtn.id = 'delete-btn';
+    deleteBtn.className = 'btn';
+    deleteBtn.textContent = 'حذف الصورة';
+    const actions = document.querySelector('.actions');
+    // ضع زر الحذف قبل زر إعادة القص ليكون ترتيبه: حذف، إعادة قص، تنزيل
+    actions?.insertBefore(deleteBtn, actions.firstChild);
+  }
+  deleteBtn.disabled = !lastSelectedDataUrl;
+}
+
+function clearImage(){
+  // مسح اللوحة وإظهار النص التمهيدي
+  drawPlaceholder();
+  // تعطيل التنزيل وإعادة القص
+  downloadBtn.disabled = true;
+  lastSelectedDataUrl = null;
+  ensureRecropButton();
+  ensureDeleteButton();
+  clearStatus();
+}
+
+ensureDeleteButton();
+deleteBtn.addEventListener('click', clearImage);
+
 // تنزيل الناتج
 downloadBtn.addEventListener('click', () => {
   canvas.toBlob((blob) => {
@@ -294,10 +348,105 @@ downloadBtn.addEventListener('click', () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'image-1080.png';
+    a.download = 'كُل عام وسعوديتنا بخير.png';
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    // افتح نافذة المشاركة بعد بدء التنزيل
+    try { openShareModal(); } catch(_) {}
   }, 'image/png');
+});
+
+// نموذج تواصل معنا — إرسال عبر mailto
+const contactForm = document.getElementById('contact-form');
+contactForm?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const to = form?.dataset?.email || 'clubadeeb@example.com';
+  const name = form.querySelector('input[name="name"]')?.value?.trim() || '';
+  const email = form.querySelector('input[name="email"]')?.value?.trim() || '';
+  const message = form.querySelector('textarea[name="message"]')?.value?.trim() || '';
+
+  const subject = encodeURIComponent(`رسالة من ${name || 'زائر'}`);
+  const bodyLines = [
+    `الاسم: ${name}`,
+    `البريد: ${email}`,
+    '',
+    'الرسالة:',
+    message,
+    '',
+    '— مرسلة من موقع مولّد صورة أدِيب —'
+  ];
+  const body = encodeURIComponent(bodyLines.join('\n'));
+
+  const href = `mailto:${to}?subject=${subject}&body=${body}`;
+  window.location.href = href;
+  inform('تم فتح برنامج البريد لإرسال رسالتك');
+  form.reset();
+});
+
+// ——— نافذة مشاركة الرابط بعد التنزيل ———
+const shareModal = document.getElementById('share-modal');
+const shareXBtn = document.getElementById('share-x');
+const shareWhatsappBtn = document.getElementById('share-whatsapp');
+const shareInstagramBtn = document.getElementById('share-instagram');
+const copyLinkBtn = document.getElementById('copy-link');
+const copyHintEl = document.getElementById('copy-hint');
+const shareCloseBtn = document.getElementById('share-close');
+const shareBackdrop = shareModal?.querySelector('.modal-backdrop');
+
+function getShareUrl(){
+  try { return window.location.origin + window.location.pathname; } catch(_) { return window.location.href; }
+}
+
+function populateShareLinks(){
+  const url = encodeURIComponent(getShareUrl());
+  const text = encodeURIComponent('جرّبت مولّد صورة أدِيب – كُل عام وسعوديتنا بخير 🇸🇦');
+  if (shareXBtn) shareXBtn.href = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
+  if (shareWhatsappBtn) shareWhatsappBtn.href = `https://wa.me/?text=${text}%20${url}`;
+  // Instagram لا يدعم مشاركة روابط عبر واجهة ويب مباشرة؛ سنعالجها بنسخ الرابط وفتح التطبيق/الموقع.
+}
+
+function openShareModal(){
+  populateShareLinks();
+  if (!shareModal) return;
+  shareModal.classList.add('show');
+  shareModal.setAttribute('aria-hidden', 'false');
+}
+
+function closeShareModal(){
+  if (!shareModal) return;
+  shareModal.classList.remove('show');
+  shareModal.setAttribute('aria-hidden', 'true');
+  if (copyHintEl) copyHintEl.textContent = '';
+}
+
+// تمت إزالة زر المشاركة النظامية من الواجهة
+
+copyLinkBtn?.addEventListener('click', async () => {
+  const url = getShareUrl();
+  try{
+    await navigator.clipboard?.writeText(url);
+    if (copyHintEl) copyHintEl.textContent = 'تم نسخ الرابط!';
+  }catch(_){
+    // بديل بسيط إن فشل الوصول للحافظة
+    const temp = document.createElement('input');
+    temp.value = url;
+    document.body.appendChild(temp);
+    temp.select();
+    try { document.execCommand('copy'); if (copyHintEl) copyHintEl.textContent = 'تم نسخ الرابط!'; } catch(__){ if (copyHintEl) copyHintEl.textContent = url; }
+    temp.remove();
+  }
+});
+
+shareCloseBtn?.addEventListener('click', closeShareModal);
+shareBackdrop?.addEventListener('click', closeShareModal);
+
+// مشاركة إنستغرام: انسخ الرابط وافتح instagram.com ليقوم المستخدم باللصق يدويًا
+shareInstagramBtn?.addEventListener('click', async (e) => {
+  e.preventDefault();
+  const url = getShareUrl();
+  try { await navigator.clipboard?.writeText(url); if (copyHintEl) copyHintEl.textContent = 'تم نسخ الرابط!'; } catch(_) {}
+  window.open('https://instagram.com/', '_blank', 'noopener');
 });
