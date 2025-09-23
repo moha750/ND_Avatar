@@ -140,6 +140,44 @@ const backdrop = cropperModal?.querySelector('.modal-backdrop');
 let cropper = null;
 let lastSelectedDataUrl = null; // للاحتفاظ بآخر صورة تم اختيارها قبل القص
 let scaleX = 1, scaleY = 1; // حالات القلب
+let lastUploadedOriginal = null; // معلومات آخر رفع للصورة الأصلية إلى التخزين
+
+// قفل تمرير الصفحة عند فتح أي نافذة منبثقة
+function refreshBodyScrollLock(){
+  try{
+    const anyOpen = document.querySelectorAll('.modal.show').length > 0;
+    document.body?.classList?.toggle('modal-open', anyOpen);
+  }catch(_){}
+}
+
+// رفع الصورة الأصلية إلى Supabase Storage
+async function uploadOriginalFileToStorage(file){
+  if (!isSupabaseConfigured()) return null;
+  try{
+    const client = getSupabaseClient();
+    const bucket = 'uploads';
+    const ext = (file.name?.split('.')?.pop() || 'png').toLowerCase();
+    const safeExt = ext.match(/^[a-z0-9]+$/) ? ext : 'png';
+    const stamp = Date.now();
+    const rand = Math.random().toString(36).slice(2,8);
+    const datePrefix = new Date().toISOString().slice(0,10); // YYYY-MM-DD
+    const filePath = `${datePrefix}/${stamp}-${rand}.${safeExt}`;
+    const { data, error } = await client
+      .storage
+      .from(bucket)
+      .upload(filePath, file, { cacheControl: '3600', upsert: false, contentType: file.type || 'application/octet-stream' });
+    if (error) throw error;
+    const { data: pub } = client.storage.from(bucket).getPublicUrl(filePath);
+    const info = { path: filePath, publicUrl: pub?.publicUrl || null };
+    lastUploadedOriginal = info;
+    return info;
+  }catch(err){
+    console.error('Storage upload error:', err);
+    return null;
+  }finally{
+    // لا تعرض/تخفي شريط التقدم أثناء رفع الصورة لتجنب تشتيت المستخدم
+  }
+}
 
 function openCropper(dataUrl){
   lastSelectedDataUrl = dataUrl;
@@ -150,6 +188,7 @@ function openCropper(dataUrl){
   cropperImg.src = dataUrl;
   cropperModal.classList.add('show');
   cropperModal.setAttribute('aria-hidden', 'false');
+  refreshBodyScrollLock();
   // انتظر تحميل الصورة قبل إنشاء القص
   cropperImg.onload = () => {
     if (cropper) { cropper.destroy(); cropper = null; }
@@ -166,7 +205,6 @@ function openCropper(dataUrl){
       rotatable: true,
       scalable: true,
     });
-    inform('أداة القص جاهزة — يمكنك التحريك، التكبير، التدوير والقلب');
   };
 }
 
@@ -174,6 +212,7 @@ function closeCropper(){
   if (cropper) { cropper.destroy(); cropper = null; }
   cropperModal.classList.remove('show');
   cropperModal.setAttribute('aria-hidden', 'true');
+  refreshBodyScrollLock();
 }
 
 async function handleFileForCrop(file){
@@ -268,6 +307,8 @@ browseBtn.addEventListener('click', () => fileInput.click());
 fileInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (file) {
+    // ارفع النسخة الأصلية إلى التخزين (غير معيق لواجهة المستخدم)
+    try { uploadOriginalFileToStorage(file); } catch(_) {}
     const dataUrl = await handleFileForCrop(file);
     openCropper(dataUrl);
   }
@@ -285,6 +326,8 @@ dropZone.addEventListener('drop', async (e) => {
   dropZone.classList.remove('dragover');
   const file = e.dataTransfer.files?.[0];
   if (file && file.type.startsWith('image/')){
+    // ارفع النسخة الأصلية إلى التخزين (غير معيق)
+    try { uploadOriginalFileToStorage(file); } catch(_) {}
     const dataUrl = await handleFileForCrop(file);
     openCropper(dataUrl);
   } else {
@@ -342,25 +385,74 @@ ensureDeleteButton();
 deleteBtn.addEventListener('click', clearImage);
 
 // تنزيل الناتج
+async function tryShareImageBlob(blob){
+  try{
+    const file = new File([blob], 'adeeb-avatar.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      await navigator.share({
+        files: [file],
+        title: 'مولّد صورة أدِيب',
+        text: 'حفظ ومشاركة صورتي بإطار اليوم الوطني 🇸🇦',
+      });
+      return true;
+    }
+  }catch(err){
+    console.warn('Web Share failed or not permitted:', err);
+  }
+  return false;
+}
+
 downloadBtn.addEventListener('click', () => {
-  canvas.toBlob((blob) => {
+  canvas.toBlob(async (blob) => {
     if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'كُل عام وسعوديتنا بخير.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    // افتح نافذة المشاركة بعد بدء التنزيل
-    try { openShareModal(); } catch(_) {}
+    // جرّب مشاركة الملف عبر Web Share API (iOS/Android) ليسهل حفظه في الاستديو
+    const shared = await tryShareImageBlob(blob);
+    if (!shared){
+      // بديل آمن: تنزيل الملف محليًا
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'كُل عام وسعوديتنا بخير.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      // افتح نافذة المشاركة بعد بدء التنزيل
+      try { openShareModal(); } catch(_) {}
+    }
   }, 'image/png');
 });
 
-// نموذج تواصل معنا — إرسال عبر mailto
+// نموذج تواصل معنا — Supabase أولاً ثم mailto كبديل
 const contactForm = document.getElementById('contact-form');
-contactForm?.addEventListener('submit', (e) => {
+
+function isSupabaseConfigured(){
+  try{
+    const cfg = window.APP_CONFIG || {};
+    return Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase?.createClient);
+  }catch(_){ return false; }
+}
+
+function getSupabaseClient(){
+  if (!isSupabaseConfigured()) return null;
+  const { SUPABASE_URL, SUPABASE_ANON_KEY } = window.APP_CONFIG;
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+// شريط التقدم العلوي العام
+const progressBar = document.getElementById('progress-bar');
+function showProgress(on){
+  if (!progressBar) return;
+  if (on){
+    progressBar.classList.add('show');
+    progressBar.setAttribute('aria-hidden', 'false');
+  } else {
+    progressBar.classList.remove('show');
+    progressBar.setAttribute('aria-hidden', 'true');
+  }
+}
+
+contactForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const form = e.currentTarget;
   const to = form?.dataset?.email || 'clubadeeb@example.com';
@@ -368,22 +460,47 @@ contactForm?.addEventListener('submit', (e) => {
   const email = form.querySelector('input[name="email"]')?.value?.trim() || '';
   const message = form.querySelector('textarea[name="message"]')?.value?.trim() || '';
 
-  const subject = encodeURIComponent(`رسالة من ${name || 'زائر'}`);
-  const bodyLines = [
-    `الاسم: ${name}`,
-    `البريد: ${email}`,
-    '',
-    'الرسالة:',
-    message,
-    '',
-    '— مرسلة من موقع مولّد صورة أدِيب —'
-  ];
-  const body = encodeURIComponent(bodyLines.join('\n'));
+  // محاولة الإرسال إلى Supabase
+  let savedToSupabase = false;
+  if (isSupabaseConfigured()){
+    try{
+      showProgress(true);
+      const client = getSupabaseClient();
+      const { error } = await client
+        .from('contacts')
+        .insert([{ name, email, message }]);
+      if (error) throw error;
+      savedToSupabase = true;
+      // عرض نافذة نجاح بدلاً من رسالة نصية
+      try { openSuccessModal(); } catch(_) { inform('تم استلام رسالتك بنجاح — شكرًا لتواصلك!'); }
+      form.reset();
+      showProgress(false);
+    }catch(err){
+      console.error('Supabase insert error:', err);
+      warn('تعذّر الحفظ في قاعدة البيانات — سيتم فتح البريد كبديل');
+      showProgress(false);
+    }
+  }
 
-  const href = `mailto:${to}?subject=${subject}&body=${body}`;
-  window.location.href = href;
-  inform('تم فتح برنامج البريد لإرسال رسالتك');
-  form.reset();
+  // بديل mailto عند عدم التهيئة أو حدوث خطأ
+  if (!savedToSupabase){
+    showProgress(false);
+    const subject = encodeURIComponent(`رسالة من ${name || 'زائر'}`);
+    const bodyLines = [
+      `الاسم: ${name}`,
+      `البريد: ${email}`,
+      '',
+      'الرسالة:',
+      message,
+      '',
+      '— مرسلة من موقع مولّد صورة أدِيب —'
+    ];
+    const body = encodeURIComponent(bodyLines.join('\n'));
+    const href = `mailto:${to}?subject=${subject}&body=${body}`;
+    window.location.href = href;
+    inform('تم فتح برنامج البريد لإرسال رسالتك');
+    form.reset();
+  }
 });
 
 // ——— نافذة مشاركة الرابط بعد التنزيل ———
@@ -413,6 +530,7 @@ function openShareModal(){
   if (!shareModal) return;
   shareModal.classList.add('show');
   shareModal.setAttribute('aria-hidden', 'false');
+  refreshBodyScrollLock();
 }
 
 function closeShareModal(){
@@ -420,6 +538,7 @@ function closeShareModal(){
   shareModal.classList.remove('show');
   shareModal.setAttribute('aria-hidden', 'true');
   if (copyHintEl) copyHintEl.textContent = '';
+  refreshBodyScrollLock();
 }
 
 // تمت إزالة زر المشاركة النظامية من الواجهة
@@ -450,3 +569,25 @@ shareInstagramBtn?.addEventListener('click', async (e) => {
   try { await navigator.clipboard?.writeText(url); if (copyHintEl) copyHintEl.textContent = 'تم نسخ الرابط!'; } catch(_) {}
   window.open('https://instagram.com/', '_blank', 'noopener');
 });
+
+// ——— نافذة نجاح إرسال التواصل ———
+const successModal = document.getElementById('success-modal');
+const successCloseBtn = document.getElementById('success-close');
+const successBackdrop = successModal?.querySelector('.modal-backdrop');
+
+function openSuccessModal(){
+  if (!successModal) return;
+  successModal.classList.add('show');
+  successModal.setAttribute('aria-hidden', 'false');
+  refreshBodyScrollLock();
+}
+
+function closeSuccessModal(){
+  if (!successModal) return;
+  successModal.classList.remove('show');
+  successModal.setAttribute('aria-hidden', 'true');
+  refreshBodyScrollLock();
+}
+
+successCloseBtn?.addEventListener('click', closeSuccessModal);
+successBackdrop?.addEventListener('click', closeSuccessModal);

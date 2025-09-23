@@ -394,6 +394,7 @@ html { scroll-behavior: smooth; }
 .app-footer.fancy .footer-links a:hover{ opacity:1; text-decoration: underline }
 .app-footer.fancy .social{ list-style:none; padding:0; margin: 8px 0 0; display:flex; gap:10px; flex-wrap: wrap }
 .app-footer.fancy .social a{
+  font-size: 1.2rem;
   display:inline-flex; align-items:center; justify-content:center;
   width: 44px; height: 44px;
   border-radius: 50%;
@@ -442,7 +443,7 @@ html { scroll-behavior: smooth; }
   }
   .app-footer.fancy .footer-brand .brand-mark{ margin-inline: auto; }
   .app-footer.fancy .social{ justify-content: center; }
-  .app-footer.fancy .contact-form{ width: 100%; max-width: 420px; align-items: stretch; }
+  .app-footer.fancy .contact-form{ width: 100%; align-items: stretch; }
   .app-footer.fancy .contact-form .btn{ align-self: center; }
 }
 
@@ -468,6 +469,11 @@ h1, h2, h3, h4, strong { color: var(--text-b); }
   background: color-mix(in oklab, var(--secondary) 22%, rgba(0,0,0,.62) 78%);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
+}
+/* عند فتح أي نافذة منبثقة امنع تمرير الصفحة */
+body.modal-open{
+  overflow: hidden;
+  touch-action: none;
 }
 .modal .modal-content{
   position: relative;
@@ -563,4 +569,26 @@ h1, h2, h3, h4, strong { color: var(--text-b); }
 
 .follow {
   text-align: center;
+}
+
+/* شريط تقدم علوي عام لعمليات الإرسال */
+.progress-bar{
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: transparent;
+  z-index: 2000;
+  display: none;
+}
+.progress-bar.show{ display: block; }
+.progress-bar .bar{
+  position: absolute; top: 0; left: 0; height: 100%; width: 30%;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 85%, #fff 15%), var(--primary));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--primary) 80%, #000 20%);
+  animation: progressIndeterminate 1.2s ease-in-out infinite;
+}
+@keyframes progressIndeterminate{
+  0%{ transform: translateX(-30%); }
+  50%{ transform: translateX(50%); }
+  100%{ transform: translateX(130%); }
 }

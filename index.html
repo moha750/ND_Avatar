@@ -115,6 +115,20 @@
       </div>
     </section>
 
+    <!-- نافذة نجاح إرسال التواصل -->
+    <section id="success-modal" class="modal" aria-hidden="true" role="dialog" aria-label="تم استلام رسالتك">
+      <div class="modal-backdrop" data-dismiss="success"></div>
+      <div class="modal-content">
+        <h2 class="modal-title">تم استلام رسالتك بنجاح</h2>
+        <div class="modal-body">
+          <p>شكرًا لتواصلك! سنعود إليك في أقرب وقت ممكن.</p>
+        </div>
+        <div class="modal-actions">
+          <button id="success-close" class="btn" type="button">إغلاق</button>
+        </div>
+      </div>
+    </section>
+
     <footer class="app-footer fancy" aria-label="تذييل الموقع">
 
       <div class="footer-pattern" aria-hidden="true"></div>
@@ -129,28 +143,28 @@
           <h3 class="follow">تابع حسابات نادي أدِيب</h3>
           <ul class="social">
             <li>
-              <a href="#" aria-label="تويتر / إكس">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.244 2H21L14.52 9.44 22 22h-6.09l-4.76-7.62L5.64 22H3l6.94-7.86L2 2h6.18l4.3 6.9L18.244 2Zm-1.07 18h1.68L7.9 4h-1.7l11 16Z"/></svg>
+              <a target="_blank" href="https://x.com/AB_KFU" aria-label="تويتر / إكس">
+                <i class="fa-brands fa-x-twitter"></i>
               </a>
             </li>
             <li>
-              <a href="#" aria-label="إنستغرام">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2.2A2.8 2.8 0 1 0 12 15.8 2.8 2.8 0 0 0 12 9.2Zm5.5-.95a1.05 1.05 0 1 1 0-2.1 1.05 1.05 0 0 1 0 2.1Z"/></svg>
+              <a target="_blank" href="https://www.instagram.com/ab_kfu/" aria-label="إنستغرام">
+                <i class="fa-brands fa-instagram"></i>
               </a>
             </li>
             <li>
-              <a href="#" aria-label="سناب شات">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M23 7.5a3 3 0 0 0-2.1-2.1C19 5 12 5 12 5s-7 0-8.9.4A3 3 0 0 0 1 7.5 44 44 0 0 0 .6 12 44 44 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1C5 19 12 19 12 19s7 0 8.9-.4a3 3 0 0 0 2.1-2.1 44 44 0 0 0 .4-4.4 44 44 0 0 0-.4-4.4ZM9.75 15.02V8.98L15.5 12l-5.75 3.02Z"/></svg>
+              <a target="_blank" href="https://www.tiktok.com/@ab_kfu" aria-label="تيك توك">
+                <i class="fa-brands fa-tiktok"></i>
               </a>
             </li>
             <li>
-              <a href="#" aria-label="تيك توك">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M21 8.5a7.5 7.5 0 0 1-5.5-2.3V16a5.5 5.5 0 1 1-5.5-5.5c.3 0 .6 0 .9.1V13a3 3 0 1 0 2-2.83V2h2.6c.7 2.2 2.7 3.9 5 4.2V8.5Z"/></svg>
+              <a target="_blank" href="https://www.youtube.com/@ab_kfu" aria-label="يوتيوب">
+                <i class="fa-brands fa-youtube"></i>
               </a>
             </li>
             <li>
-              <a href="#" aria-label="يوتيوب">
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M23 7.5a3 3 0 0 0-2.1-2.1C19 5 12 5 12 5s-7 0-8.9.4A3 3 0 0 0 1 7.5 44 44 0 0 0 .6 12 44 44 0 0 0 1 16.5a3 3 0 0 0 2.1 2.1C5 19 12 19 12 19s7 0 8.9-.4a3 3 0 0 0 2.1-2.1 44 44 0 0 0 .4-4.4 44 44 0 0 0-.4-4.4ZM9.75 15.02V8.98L15.5 12l-5.75 3.02Z"/></svg>
+              <a target="_blank" href="https://www.adeeb.club/" aria-label="سناب شات">
+                <i class="fa-solid fa-globe"></i>
               </a>
             </li>
           </ul>
@@ -176,6 +190,14 @@
     </footer>
 
     <script src="https://unpkg.com/cropperjs@1.6.2/dist/cropper.js"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <!-- Project config (copy config.example.js to config.js and fill your keys) -->
+    <script src="config.js"></script>
+
+    <!-- شريط تقدم عام لعمليات الإرسال -->
+    <div id="progress-bar" class="progress-bar" aria-hidden="true"><div class="bar"></div></div>
+
     <script src="script.js"></script>
   </body>
 </html>
