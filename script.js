@@ -387,7 +387,7 @@ deleteBtn.addEventListener('click', clearImage);
 // تنزيل الناتج
 async function tryShareImageBlob(blob){
   try{
-    const file = new File([blob], 'adeeb-avatar.png', { type: 'image/png' });
+    const file = new File([blob], 'كُل عام وسعوديتنا بخير.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })){
       await navigator.share({
         files: [file],
